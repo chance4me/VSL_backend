@@ -1,3 +1,5 @@
+import { astrologyService } from '../services/astrologyService.js';
+
 export const astrologyController = {
   /**
    * Calculate natal chart from birth data
@@ -7,32 +9,21 @@ export const astrologyController = {
     try {
       const { day, month, year, hour, min, lat, lon, tzone } = req.body;
       
-      // Mock calculation (will be replaced with Astrology.com API call)
-      const mockSigns = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 
-                         'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
-      
-      const sunSign = mockSigns[month % 12];
-      const risingSign = mockSigns[(hour + day) % 12];
-      const moonSign = mockSigns[(day + month) % 12];
+      const chartData = await astrologyService.getChartData({
+        day,
+        month,
+        year,
+        hour,
+        min,
+        lat,
+        lon,
+        tzone,
+      });
       
       res.json({
         success: true,
         message: 'Chart calculated successfully',
-        data: {
-          sun: { 
-            sign: sunSign, 
-            degree: (day * 12) % 360 + (Math.random() * 10) 
-          },
-          rising: { 
-            sign: risingSign, 
-            degree: (hour * 15) % 360 + (Math.random() * 10) 
-          },
-          moon: { 
-            sign: moonSign, 
-            degree: (min * 6) % 360 + (Math.random() * 10) 
-          },
-          chartImageUrl: `https://example.com/chart/${Date.now()}.png`,
-        },
+        data: chartData,
       });
     } catch (error) {
       next(error);
