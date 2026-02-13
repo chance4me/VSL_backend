@@ -1,9 +1,23 @@
 import express from 'express';
 import { astrologyController } from '../controllers/astrologyController.js';
+import { validateBirthData, validateSessionId } from '../middleware/validateRequest.js';
 
 const router = express.Router();
 
-router.post('/calculate', astrologyController.calculateChart);
-router.get('/chart-image', astrologyController.getChartImage);
+/**
+ * @route   POST /api/astrology/calculate
+ * @desc    Calculate natal chart (Sun, Rising, Moon signs)
+ * @access  Public
+ * @body    { day, month, year, hour, min, lat, lon, tzone }
+ */
+router.post('/calculate', validateBirthData, astrologyController.calculateChart);
+
+/**
+ * @route   GET /api/astrology/chart-image
+ * @desc    Get natal chart image URL
+ * @access  Public
+ * @query   { sessionId }
+ */
+router.get('/chart-image', validateSessionId, astrologyController.getChartImage);
 
 export default router;
