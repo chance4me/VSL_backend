@@ -22,7 +22,7 @@ export const sessionController = {
               lat: 40.7128,
               lng: -74.0060,
             },
-            gender: 'other',
+            gender: 'male',
             concern: 'finance',
           },
           astrologyData: {

@@ -1,3 +1,7 @@
+
+import dotenv from 'dotenv';
+dotenv.config();
+
 export const astrologyConfig = {
   baseUrl: process.env.ASTROLOGY_API_BASE_URL || 'https://json.astrologyapi.com/v1',
   userId: process.env.ASTROLOGY_API_USER_ID,
@@ -12,12 +16,12 @@ export const astrologyConfig = {
 };
 
 export const inworldConfig = {
-  baseUrl: process.env.INWORLD_API_BASE_URL || 'https://api.inworld.ai/v1',
+  baseUrl: process.env.INWORLD_API_BASE_URL || 'https://api.inworld.ai',
   apiKey: process.env.INWORLD_API_KEY,
   getAuthHeader: () => {
     if (!inworldConfig.apiKey) {
       throw new Error('Inworld API key not configured');
     }
-    return `Bearer ${inworldConfig.apiKey}`;
+    return `Basic ${inworldConfig.apiKey}`;
   },
 };

@@ -40,7 +40,7 @@ Submit quiz data (name, DOB, time, location, gender, concern).
     "lat": 40.7128,
     "lng": -74.0060
   },
-  "gender": "other",
+  "gender": "male",
   "concern": "finance"
 }
 ```
@@ -61,7 +61,7 @@ Submit quiz data (name, DOB, time, location, gender, concern).
         "lat": 40.7128,
         "lng": -74.0060
       },
-      "gender": "other",
+      "gender": "male",
       "concern": "finance"
     }
   }
@@ -157,7 +157,7 @@ Generate TTS audio from text.
 ```json
 {
   "text": "Hello, this is a test.",
-  "voiceId": "default"
+  "voiceId": "Hades"
 }
 ```
 
@@ -177,14 +177,14 @@ Generate TTS audio from text.
       }
     ],
     "duration": 2,
-    "voiceId": "default"
+    "voiceId": "Hades"
   }
 }
 ```
 
 **Validation:**
 - `text`: Required, non-empty, max 2000 characters
-- `voiceId`: Optional, defaults to "default"
+- `voiceId`: Optional, defaults to "Hades"
 
 ### POST /api/inworld/tts/stream
 Stream TTS audio chunks using Server-Sent Events.
@@ -193,7 +193,7 @@ Stream TTS audio chunks using Server-Sent Events.
 ```json
 {
   "text": "Long text that will be chunked...",
-  "voiceId": "default"
+  "voiceId": "Hades"
 }
 ```
 
@@ -206,7 +206,7 @@ data: {"chunkIndex":1,"audioUrl":"...","subtitles":[...],"isLast":true}
 
 **Validation:**
 - `text`: Required, non-empty
-- `voiceId`: Optional, defaults to "default"
+- `voiceId`: Optional, defaults to "Hades"
 
 ---
 
@@ -234,7 +234,7 @@ Get session data by session ID.
         "lat": 40.7128,
         "lng": -74.0060
       },
-      "gender": "other",
+      "gender": "male",
       "concern": "finance"
     },
     "astrologyData": {
@@ -263,7 +263,7 @@ Create a new session.
       "lat": 40.7128,
       "lng": -74.0060
     },
-    "gender": "other",
+    "gender": "male",
     "concern": "finance"
   },
   "astrologyData": {

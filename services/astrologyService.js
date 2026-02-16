@@ -2,7 +2,9 @@ import axios from 'axios';
 import { astrologyConfig } from '../config/apiConfig.js';
 
 const cache = new Map();
+const imageCache = new Map();
 const CACHE_TTL = 24 * 60 * 60 * 1000;
+const IMAGE_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
 
 const generateCacheKey = (birthData) => {
   const { day, month, year, hour, min, lat, lon, tzone } = birthData;
@@ -67,6 +69,73 @@ const extractAscendant = (houses) => {
   };
 };
 
+const hasApiCredentials = () => {
+  return !!(astrologyConfig.userId && astrologyConfig.apiKey);
+};
+
+const generateCacheKeyForImage = (birthData) => {
+  const { day, month, year, hour, min, lat, lon, tzone } = birthData;
+  return `chart-image:${day}:${month}:${year}:${hour}:${min}:${lat}:${lon}:${tzone}`;
+};
+
+const getCachedImage = (cacheKey) => {
+  const cached = imageCache.get(cacheKey);
+  if (cached && Date.now() - cached.timestamp < IMAGE_CACHE_TTL) {
+    return cached.data;
+  }
+  imageCache.delete(cacheKey);
+  return null;
+};
+
+const setCachedImage = (cacheKey, imageUrl) => {
+  imageCache.set(cacheKey, {
+    data: imageUrl,
+    timestamp: Date.now(),
+  });
+};
+
+const generateMockChartData = (birthData) => {
+  const { day, month, year, hour, min } = birthData;
+  
+  const signs = [
+    'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
+    'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'
+  ];
+  
+  const sunSignIndex = (month - 1) % 12;
+  const risingSignIndex = ((hour + day) % 12);
+  const moonSignIndex = ((day + month) % 12);
+  
+  const sunDegree = ((day * 12) % 30) + (Math.random() * 5);
+  const risingDegree = ((hour * 15) % 30) + (Math.random() * 5);
+  const moonDegree = ((min * 6) % 30) + (Math.random() * 5);
+  
+  return {
+    sun: {
+      sign: signs[sunSignIndex],
+      degree: parseFloat(sunDegree.toFixed(2)),
+    },
+    rising: {
+      sign: signs[risingSignIndex],
+      degree: parseFloat(risingDegree.toFixed(2)),
+    },
+    moon: {
+      sign: signs[moonSignIndex],
+      degree: parseFloat(moonDegree.toFixed(2)),
+    },
+    chartImageUrl: null,
+  };
+};
+
+const generateMockChartImageUrl = (birthData, sessionId) => {
+  const { day, month, year, hour, min } = birthData;
+  const hash = `${day}-${month}-${year}-${hour}-${min}`;
+  if (sessionId) {
+    return `https://example.com/chart/${sessionId}.png`;
+  }
+  return `https://example.com/chart/${hash}.png`;
+};
+
 export const astrologyService = {
   getChartData: async (birthData) => {
     const { day, month, year, hour, min, lat, lon, tzone } = birthData;
@@ -75,6 +144,12 @@ export const astrologyService = {
     const cached = getCachedData(cacheKey);
     if (cached) {
       return cached;
+    }
+    
+    if (!hasApiCredentials()) {
+      const mockData = generateMockChartData(birthData);
+      setCachedData(cacheKey, mockData);
+      return mockData;
     }
     
     try {
@@ -90,12 +165,21 @@ export const astrologyService = {
         house_type: 'placidus',
       };
       
+      let authHeader;
+      try {
+        authHeader = astrologyConfig.getAuthHeader();
+      } catch (error) {
+        const mockData = generateMockChartData(birthData);
+        setCachedData(cacheKey, mockData);
+        return mockData;
+      }
+      
       const response = await axios.post(
         `${astrologyConfig.baseUrl}/western_chart_data`,
         requestBody,
         {
           headers: {
-            'Authorization': astrologyConfig.getAuthHeader(),
+            'Authorization': authHeader,
             'Content-Type': 'application/json',
             'Accept-Language': 'en',
           },
@@ -159,6 +243,94 @@ export const astrologyService = {
         throw new Error('Astrology.com API request timeout');
       } else {
         throw new Error(`Failed to calculate chart: ${error.message}`);
+      }
+    }
+  },
+
+  getChartImage: async (birthData, sessionId = null) => {
+    const imageCacheKey = generateCacheKeyForImage(birthData);
+    const cachedImage = getCachedImage(imageCacheKey);
+    if (cachedImage) {
+      return cachedImage;
+    }
+    if (!hasApiCredentials()) {
+      const mockImageUrl = generateMockChartImageUrl(birthData, sessionId);
+      setCachedImage(imageCacheKey, mockImageUrl);
+      return mockImageUrl;
+    }
+
+    try {
+      const requestBody = {
+        day: parseInt(birthData.day),
+        month: parseInt(birthData.month),
+        year: parseInt(birthData.year),
+        hour: parseInt(birthData.hour),
+        min: parseInt(birthData.min),
+        lat: parseFloat(birthData.lat),
+        lon: parseFloat(birthData.lon),
+        tzone: parseFloat(birthData.tzone),
+        house_type: 'placidus',
+      };
+
+      let authHeader;
+      try {
+        authHeader = astrologyConfig.getAuthHeader();
+      } catch (error) {
+        const mockImageUrl = generateMockChartImageUrl(birthData, sessionId);
+        setCachedImage(imageCacheKey, mockImageUrl);
+        return mockImageUrl;
+      }
+
+      const response = await axios.post(
+        `${astrologyConfig.baseUrl}/natal_wheel_chart`,
+        requestBody,
+        {
+          headers: {
+            'Authorization': authHeader,
+            'Content-Type': 'application/json',
+            'Accept-Language': 'en',
+          },
+          responseType: 'arraybuffer',
+          timeout: 30000,
+        }
+      );
+
+      if (!response.data) {
+        throw new Error('Invalid response from Astrology.com API');
+      }
+
+      const imageBuffer = Buffer.from(response.data);
+      const base64Image = imageBuffer.toString('base64');
+      const imageDataUrl = `data:image/png;base64,${base64Image}`;
+
+      setCachedImage(imageCacheKey, imageDataUrl);
+      return imageDataUrl;
+    } catch (error) {
+      if (error.response) {
+        const status = error.response.status;
+        const message = error.response.data?.message || error.response.data?.error || 'Astrology API error';
+
+        if (status === 401) {
+          const mockImageUrl = generateMockChartImageUrl(birthData, sessionId);
+          setCachedImage(imageCacheKey, mockImageUrl);
+          return mockImageUrl;
+        } else if (status === 400) {
+          throw new Error(`Invalid birth data: ${message}`);
+        } else if (status === 429) {
+          throw new Error('Astrology.com API rate limit exceeded');
+        } else if (status >= 500) {
+          throw new Error('Astrology.com API server error');
+        } else {
+          throw new Error(`Astrology.com API error: ${message}`);
+        }
+      } else if (error.request) {
+        const mockImageUrl = generateMockChartImageUrl(birthData, sessionId);
+        setCachedImage(imageCacheKey, mockImageUrl);
+        return mockImageUrl;
+      } else if (error.code === 'ECONNABORTED') {
+        throw new Error('Astrology.com API request timeout');
+      } else {
+        throw new Error(`Failed to get chart image: ${error.message}`);
       }
     }
   },

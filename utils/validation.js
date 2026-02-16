@@ -17,8 +17,8 @@ export const validateQuizData = (data) => {
     errors.push('Birth location with coordinates is required');
   }
 
-  if (!data.gender) {
-    errors.push('Gender is required');
+  if (!data.gender || !['male', 'female'].includes(data.gender)) {
+    errors.push('Valid gender (male or female) is required');
   }
 
   if (!data.concern || !['work', 'finance', 'love', 'general'].includes(data.concern)) {

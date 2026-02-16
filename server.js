@@ -6,6 +6,8 @@ import { requestLogger } from './middleware/logger.js';
 import apiRoutes from './routes/index.js';
 
 dotenv.config();
+console.log('DEBUG - dotenv loaded. INWORLD_API_KEY exists:', !!process.env.INWORLD_API_KEY);
+console.log('DEBUG - INWORLD_API_KEY value:', process.env.INWORLD_API_KEY ? '***SET***' : 'UNDEFINED');
 
 const app = express();
 const PORT = process.env.PORT || 3001;

@@ -33,9 +33,8 @@ export const validateBirthData = (req, res, next) => {
 };
 
 export const validateSessionId = (req, res, next) => {
-  const { sessionId } = req.params;
-  
-  if (!sessionId || sessionId.trim().length === 0) {
+  const sessionId = req.params.sessionId || req.query.sessionId;
+  if (!sessionId || (typeof sessionId === 'string' && sessionId.trim().length === 0)) {
     return res.status(400).json({
       success: false,
       error: {

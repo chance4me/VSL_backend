@@ -16,8 +16,8 @@ router.post('/calculate', validateBirthData, astrologyController.calculateChart)
  * @route   GET /api/astrology/chart-image
  * @desc    Get natal chart image URL
  * @access  Public
- * @query   { sessionId }
+ * @query   { sessionId } or { day, month, year, hour, min, lat, lon, tzone }
  */
-router.get('/chart-image', validateSessionId, astrologyController.getChartImage);
+router.get('/chart-image', astrologyController.getChartImage);
 
 export default router;
