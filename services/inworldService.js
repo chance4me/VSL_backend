@@ -494,11 +494,11 @@ export const inworldService = {
         },
         body: JSON.stringify({
           text: chunkText.trim(),
-          voice_id: voiceId,
-          model_id: "inworld-tts-1.5-mini",
-          timestamp_type: "WORD",
-          audio_config: {
-            audio_encoding: "MP3"
+          voiceId: voiceId,
+          modelId: "inworld-tts-1.5-mini",
+          timestampType: "WORD",
+          audioConfig: {
+            audioEncoding: "MP3"
           },
         }),
       };
