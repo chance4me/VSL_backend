@@ -43,17 +43,64 @@ export const personalizeAllSubtitles = (userData, astrologyData) => {
       .replace(/\[COB\]/g, cob)
   }
 
+  const replacePlaceholdersInLayout = (layout) => {
+    if (!layout || !layout.sections) {
+      return layout
+    }
+
+    const updatedSections = layout.sections.map((section) => {
+      const updated = { ...section }
+
+      // Handle text segments
+      if (section.segments) {
+        updated.segments = section.segments.map((segment) => {
+          let text = segment.text
+          if (segment.placeholder) {
+            text = personalizeText(text)
+          }
+          return { ...segment, text }
+        })
+      }
+
+      // Handle birth-info-card columns
+      if (section.columns) {
+        updated.columns = section.columns.map((column) => {
+          let value = column.value
+          if (column.placeholder) {
+            value = personalizeText(value)
+          }
+          return { ...column, value }
+        })
+      }
+
+      return updated
+    })
+
+    return {
+      ...layout,
+      sections: updatedSections,
+    }
+  }
+
   const personalizedScenes = {}
   
   for (const [sceneId, sceneData] of Object.entries(subtitleTemplates)) {
     personalizedScenes[sceneId] = {
-      screens: sceneData.screens.map(screen => ({
-        screenId: screen.screenId,
-        subtitle: {
+      screens: sceneData.screens.map(screen => {
+        const subtitle = {
           ...screen.subtitle,
           text: personalizeText(screen.subtitle.text),
-        },
-      })),
+        }
+
+        if (subtitle.layout) {
+          subtitle.layout = replacePlaceholdersInLayout(subtitle.layout)
+        }
+
+        return {
+          screenId: screen.screenId,
+          subtitle,
+        }
+      }),
     }
   }
 
